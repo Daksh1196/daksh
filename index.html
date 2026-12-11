@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOXELREALM // RAYSCALE EDITION</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#10b981" />
+  <link rel="stylesheet" href="css/game.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="sniper-scope" class="hidden"></div>
+  <div id="crosshair" class="hidden">
+    <div class="ch-dot"></div>
+    <div class="ch-line ch-top"></div>
+    <div class="ch-line ch-bot"></div>
+    <div class="ch-line ch-left"></div>
+    <div class="ch-line ch-right"></div>
+  </div>
+  <div id="hitmarker" class="hidden"></div>
+  <div id="game-toast" class="hidden"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left">
+      <div class="minimap-wrap">
+        <canvas id="minimap" width="176" height="176"></canvas>
+        <div id="minimap-biome">CRAFTCITY CENTRAL</div>
+      </div>
+      <div id="wanted-bar">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+    </div>
+
+    <div class="hud-top-center">
+      <div id="fps-badge">60 FPS • ULTRA RAYSCALE</div>
+      <div id="mission-tracker">
+        <div id="mt-title">READY</div>
+        <div id="mt-desc">Press [M] for 180 Missions</div>
+        <div id="mt-dist">CRAFTCITY</div>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <button class="hud-btn" id="btn-missions">[M] MISSIONS</button>
+      <button class="hud-btn" id="btn-garage">[G] CARS & PLANES</button>
+      <button class="hud-btn" id="btn-settings">[P] GRAPHICS</button>
+      <button class="hud-btn admin" id="btn-open-admin">[F9] ADMIN PANEL</button>
+    </div>
+
+    <div class="hud-bottom-left">
+      <div class="stat-row"><span>HEALTH</span><span id="hp-text">100 / 100</span></div>
+      <div class="bar-bg"><div id="hp-fill" style="width:100%"></div></div>
+      <div class="stat-row"><span>ARMOR</span><span id="armor-text">50</span></div>
+      <div class="bar-bg"><div id="armor-fill" style="width:50%"></div></div>
+      <div class="cash-row"><span id="cash-text">$1,500</span><span id="level-text">LVL 1</span></div>
+    </div>
+
+    <div class="hud-bottom-center">
+      <div class="weapon-banner">
+        <span id="weapon-name">Vortex Pistol</span>
+        <span id="ammo-text">15 / 150</span>
+      </div>
+      <div id="hotbar"></div>
+    </div>
+
+    <div id="vehicle-hud" class="hidden">
+      <div id="veh-name">Vehicle</div>
+      <div id="veh-speed">0 KM/H</div>
+      <div class="bar-bg"><div id="veh-hp" style="width:100%"></div></div>
+      <div id="veh-controls-hint">WASD Drive • F Exit</div>
+    </div>
+  </div>
+
+  <!-- Start / Pause Overlay -->
+  <div id="start-overlay" class="overlay">
+    <div class="overlay-card">
+      <div class="badge">MINECRAFT-STYLE OPEN WORLD • WEBGL2 GLSL RAYSCALE</div>
+      <h1>VOXELREALM <span>// RAYSCALE</span></h1>
+      <p class="subtitle">Explore 6 interconnected voxel biomes, build/mine blocks, fight rival NPC factions &amp; giant Titans, drive cars &amp; tanks, fly jets &amp; choppers, and conquer 55 Main + 125 Side Missions.</p>
+      <div class="controls-grid">
+        <div><kbd>W A S D</kbd> Move / Drive / Fly</div>
+        <div><kbd>MOUSE</kbd> Aim &amp; Look</div>
+        <div><kbd>LMB / RMB</kbd> Shoot / Scope / Break &amp; Place Block</div>
+        <div><kbd>1 - 0</kbd> 10 Weapons + Voxel Builder</div>
+        <div><kbd>Q</kbd> Cycle Build Block (Slot 1)</div>
+        <div><kbd>F</kbd> Enter / Exit Cars &amp; Planes</div>
+        <div><kbd>SPACE / C</kbd> Jump / Climb / Dive</div>
+        <div><kbd>V</kbd> 1st / 3rd Person Camera</div>
+        <div><kbd>M</kbd> 180-Mission Journal</div>
+        <div><kbd>G</kbd> Garage &amp; Hangar Spawner</div>
+        <div><kbd>N</kbd> Start Next Story Mission</div>
+        <div><kbd>F9</kbd> Open Separate Admin Panel</div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-play" class="btn-primary">LAUNCH GAME</button>
+        <button id="btn-start-admin" class="btn-secondary">OPEN ADMIN PANEL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Death Overlay -->
+  <div id="wasted-overlay" class="overlay hidden">
+    <div class="overlay-card" style="text-align:center; max-width:440px;">
+      <h1 style="color:#ef4444;">RESPAWNING...</h1>
+      <p class="subtitle">Returning to CraftCity Central Plaza in <span id="respawn-timer">3</span>s</p>
+    </div>
+  </div>
+
+  <!-- Mission Journal Modal -->
+  <div id="missions-modal" class="overlay hidden">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3>MISSION JOURNAL — 55 MAIN + 125 SIDE (180 TOTAL)</h3>
+        <button class="btn-secondary" data-close-modal="missions-modal">CLOSE [ESC]</button>
+      </div>
+      <div class="modal-body">
+        <div class="mission-toolbar">
+          <button class="tab-btn active" data-mission-tab="MAIN">MAIN STORY (55)</button>
+          <button class="tab-btn" data-mission-tab="SIDE">SIDE MISSIONS (125)</button>
+          <input id="mission-search" type="text" placeholder="Search missions by name, ID, or biome..." />
+        </div>
+        <div id="journal-stats"></div>
+        <div id="mission-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Garage / Aircraft Spawner Modal -->
+  <div id="garage-modal" class="overlay hidden">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3>GARAGE &amp; AIRFIELD HANGAR — CARS, TANKS, PLANES &amp; CHOPPERS</h3>
+        <button class="btn-secondary" data-close-modal="garage-modal">CLOSE [ESC]</button>
+      </div>
+      <div class="modal-body">
+        <div id="garage-grid" class="grid-cards"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Graphics & Settings Modal -->
+  <div id="settings-modal" class="overlay hidden">
+    <div class="modal-panel" style="max-width:640px;">
+      <div class="modal-head">
+        <h3>RAYSCALE GRAPHICS &amp; SYSTEM SETTINGS</h3>
+        <button class="btn-secondary" data-close-modal="settings-modal">CLOSE [ESC]</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-grid">
+          <div class="setting-item">
+            <label>RayScale Quality Preset</label>
+            <select id="set-preset">
+              <option value="ULTRA" selected>ULTRA RAYSCALE (SSR + SSAO + GodRays)</option>
+              <option value="HIGH">HIGH RAYSCALE</option>
+              <option value="BALANCED">BALANCED</option>
+              <option value="CLASSIC">MINECRAFT CLASSIC (Fast)</option>
+            </select>
+          </div>
+          <div class="setting-item">
+            <label>Render Distance (Chunks): <span id="val-rd">7</span></label>
+            <input id="set-rd" type="range" min="4" max="11" value="7" />
+          </div>
+          <div class="setting-item">
+            <label>Time of Day: <span id="val-time">11:00</span></label>
+            <input id="set-time" type="range" min="0" max="24" step="0.5" value="11" />
+          </div>
+          <div class="setting-item">
+            <label>Weather Rain / Wet Reflections</label>
+            <select id="set-rain">
+              <option value="0">Clear Sky</option>
+              <option value="1">Rain Storm (Wet RayScale Roads)</option>
+            </select>
+          </div>
+          <div class="setting-item">
+            <label>Audio Master Volume</label>
+            <input id="set-vol" type="range" min="0" max="1" step="0.05" value="0.45" />
+          </div>
+          <div class="setting-item">
+            <label>Dynamic Day-Night Cycle</label>
+            <select id="set-cycle">
+              <option value="1">Active</option>
+              <option value="0">Frozen</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/game_app.js"></script>
+</body>
+</html>
